@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>여러분, 행복하세요</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700;800&family=Noto+Serif+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --gold: #ffe066;
+      --pink: #ff4da6;
+      --rose: #ff77b7;
+      --cyan: #5ce1e6;
+      --lime: #a3ff66;
+      --font-serif: "Hahmlet", "Noto Serif KR", "Batang", Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: #ffffff;
+      overflow: hidden;
+      font-family: var(--font-serif);
+      user-select: none;
+    }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at 50% 50%, #1a0616 0%, #09030c 45%, #000000 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Ambient glowing garden orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      pointer-events: none;
+      opacity: 0.45;
+      animation: orbFloat 8s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: clamp(220px, 38vw, 520px);
+      height: clamp(220px, 38vw, 520px);
+      background: #ff2e93;
+      top: -10%;
+      left: -8%;
+      animation-delay: 0s;
+    }
+    .orb-2 {
+      width: clamp(220px, 38vw, 520px);
+      height: clamp(220px, 38vw, 520px);
+      background: #ffd000;
+      bottom: -12%;
+      right: -8%;
+      animation-delay: -2.5s;
+    }
+    .orb-3 {
+      width: clamp(180px, 30vw, 420px);
+      height: clamp(180px, 30vw, 420px);
+      background: #7dff4d;
+      top: -8%;
+      right: -6%;
+      opacity: 0.25;
+      animation-delay: -4s;
+    }
+    .orb-4 {
+      width: clamp(180px, 30vw, 420px);
+      height: clamp(180px, 30vw, 420px);
+      background: #d946ef;
+      bottom: -8%;
+      left: -6%;
+      opacity: 0.35;
+      animation-delay: -6s;
+    }
+    .orb-center {
+      width: clamp(280px, 50vw, 680px);
+      height: clamp(280px, 50vw, 680px);
+      background: radial-gradient(circle, rgba(255, 215, 0, 0.35), rgba(255, 77, 166, 0.18), transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation: pulseCenter 4s ease-in-out infinite;
+    }
+
+    /* Canvas particle layer */
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Spinning orbital light rings */
+    .ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .ring-outer {
+      width: min(88vw, 760px);
+      height: min(88vw, 760px);
+      border: 2px dashed rgba(255, 224, 102, 0.32);
+      transform: translate(-50%, -50%);
+      animation: spinSlow 26s linear infinite;
+    }
+    .ring-mid {
+      width: min(72vw, 610px);
+      height: min(72vw, 610px);
+      border: 2px dotted rgba(255, 77, 166, 0.45);
+      transform: translate(-50%, -50%);
+      animation: spinReverse 18s linear infinite;
+    }
+
+    /* Perimeter flower garlands */
+    .garland-top,
+    .garland-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 16px;
+      z-index: 4;
+      pointer-events: none;
+      font-size: clamp(24px, 3.6vw, 48px);
+    }
+    .garland-top { top: clamp(8px, 2vh, 22px); }
+    .garland-bottom { bottom: clamp(8px, 2vh, 22px); }
+
+    .garland-left,
+    .garland-right {
+      position: absolute;
+      top: 12%;
+      bottom: 12%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 4;
+      pointer-events: none;
+      font-size: clamp(22px, 3vw, 42px);
+    }
+    .garland-left { left: clamp(8px, 2vw, 24px); }
+    .garland-right { right: clamp(8px, 2vw, 24px); }
+
+    @media (max-width: 600px) {
+      .garland-left, .garland-right {
+        display: none;
+      }
+    }
+
+    /* Flower animation helpers */
+    .f-spin { display: inline-block; animation: spinSlow 7s linear infinite; filter: drop-shadow(0 0 10px rgba(255, 224, 102, 0.65)); }
+    .f-spin-rev { display: inline-block; animation: spinReverse 9s linear infinite; filter: drop-shadow(0 0 10px rgba(255, 77, 166, 0.65)); }
+    .f-bounce { display: inline-block; animation: flowerBounce 2.2s ease-in-out infinite; filter: drop-shadow(0 0 12px rgba(255, 119, 183, 0.7)); }
+    .f-sway { display: inline-block; animation: flowerSway 3s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(163, 255, 102, 0.55)); }
+    .f-pulse { display: inline-block; animation: flowerPulse 1.8s ease-in-out infinite; filter: drop-shadow(0 0 14px rgba(255, 224, 102, 0.8)); }
+
+    /* Centerpiece kitschy & luminous frame */
+    .centerpiece-wrap {
+      position: relative;
+      z-index: 5;
+      max-width: min(86vw, 940px);
+      width: 100%;
+      padding: clamp(12px, 2vw, 24px);
+    }
+
+    .frame-outer {
+      position: relative;
+      padding: 8px;
+      border-radius: 36px;
+      border: 4px dashed var(--pink);
+      background: rgba(10, 4, 12, 0.72);
+      backdrop-filter: blur(8px);
+      box-shadow:
+        0 0 35px rgba(255, 77, 166, 0.45),
+        0 0 75px rgba(255, 208, 0, 0.25),
+        inset 0 0 30px rgba(255, 77, 166, 0.2);
+      animation: frameGlow 3.2s ease-in-out infinite alternate;
+    }
+
+    .frame-inner {
+      position: relative;
+      padding: clamp(32px, 6vw, 68px) clamp(24px, 5vw, 64px);
+      border-radius: 28px;
+      border: 4px dotted var(--gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: visible;
+    }
+
+    /* Corner blooms on the frame */
+    .corner-bloom {
+      position: absolute;
+      font-size: clamp(34px, 4.5vw, 58px);
+      z-index: 6;
+      pointer-events: none;
+    }
+    .cb-tl { top: -26px; left: -24px; }
+    .cb-tr { top: -26px; right: -24px; }
+    .cb-bl { bottom: -26px; left: -24px; }
+    .cb-br { bottom: -26px; right: -24px; }
+
+    /* Top & bottom ornament rows inside frame */
+    .ornament-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(12px, 2.4vw, 28px);
+      font-size: clamp(22px, 3vw, 38px);
+    }
+    .ornament-top { margin-bottom: clamp(14px, 2.5vh, 28px); }
+    .ornament-bottom { margin-top: clamp(16px, 2.8vh, 32px); }
+
+    /* Calligraphic SVG flourish inspired by Runiga */
+    .flourish-svg {
+      position: absolute;
+      inset: -16px -24px;
+      width: calc(100% + 48px);
+      height: calc(100% + 32px);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.78;
+    }
+    .flourish-path {
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 0;
+      animation: flourishShimmer 5s ease-in-out infinite alternate;
+    }
+
+    /* Main Headline: ONLY "여러분, 행복하세요" */
+    .headline {
+      position: relative;
+      z-index: 3;
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(2.5rem, 6.8vw, 6.2rem);
+      line-height: 1.25;
+      letter-spacing: 0.03em;
+      font-weight: 800;
+      word-break: keep-all;
+    }
+
+    .headline .lead {
+      font-style: italic;
+      font-weight: 600;
+      color: #fff6cc;
+      text-shadow:
+        0 0 14px rgba(255, 224, 102, 0.85),
+        0 0 32px rgba(255, 77, 166, 0.55);
+      display: inline-block;
+      animation: gentleFloat 3.4s ease-in-out infinite;
+    }
+
+    .headline .main-wish {
+      font-weight: 900;
+      background: linear-gradient(
+        110deg,
+        #ffe066 0%,
+        #ff66b3 25%,
+        #ffffff 48%,
+        #ffd000 72%,
+        #ff4da6 100%
+      );
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(255, 210, 60, 0.7))
+              drop-shadow(0 0 36px rgba(255, 77, 166, 0.6));
+      display: inline-block;
+      animation: textShimmer 3.2s linear infinite, wishGlow 2.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -22px) scale(1.14); }
+    }
+    @keyframes pulseCenter {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.96); opacity: 0.45; }
+      50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.75; }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    /* Keep centered rings centered while spinning */
+    .ring-outer { animation: ringSpin 26s linear infinite; }
+    .ring-mid { animation: ringSpinRev 18s linear infinite; }
+    @keyframes ringSpin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    @keyframes ringSpinRev {
+      from { transform: translate(-50%, -50%) rotate(360deg); }
+      to { transform: translate(-50%, -50%) rotate(0deg); }
+    }
+    @keyframes flowerBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.12); }
+    }
+    @keyframes flowerSway {
+      0%, 100% { transform: rotate(-10deg) scale(1); }
+      50% { transform: rotate(10deg) scale(1.08); }
+    }
+    @keyframes flowerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+    }
+    @keyframes frameGlow {
+      0% {
+        box-shadow:
+          0 0 30px rgba(255, 77, 166, 0.45),
+          0 0 65px rgba(255, 208, 0, 0.25),
+          inset 0 0 24px rgba(255, 77, 166, 0.2);
+      }
+      100% {
+        box-shadow:
+          0 0 50px rgba(255, 77, 166, 0.75),
+          0 0 95px rgba(255, 208, 0, 0.5),
+          inset 0 0 40px rgba(255, 224, 102, 0.3);
+      }
+    }
+    @keyframes textShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 240% center; }
+    }
+    @keyframes wishGlow {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.035); }
+    }
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes flourishShimmer {
+      0% { stroke-dashoffset: 0; opacity: 0.55; }
+      100% { stroke-dashoffset: 180; opacity: 0.95; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <!-- Ambient glows -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+    <div class="orb orb-center"></div>
+
+    <!-- Spinning orbital light rings -->
+    <div class="ring ring-outer"></div>
+    <div class="ring ring-mid"></div>
+
+    <!-- Live Canvas particle layer (petals, sparkles, fireworks, pointer bursts) -->
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- Lush top flower garland -->
+    <div class="garland-top" aria-hidden="true">
+      <span class="f-bounce">🌸</span>
+      <span class="f-spin">🌻</span>
+      <span class="f-sway">🌷</span>
+      <span class="f-bounce">🦋</span>
+      <span class="f-spin-rev">🌺</span>
+      <span class="f-pulse">🌹</span>
+      <span class="f-sway">🌼</span>
+      <span class="f-spin">🌻</span>
+      <span class="f-pulse">💐</span>
+      <span class="f-bounce">🌸</span>
+    </div>
+
+    <!-- Left flower column -->
+    <div class="garland-left" aria-hidden="true">
+      <span class="f-spin">🌼</span>
+      <span class="f-bounce">🦋</span>
+      <span class="f-pulse">🌺</span>
+      <span class="f-sway">🌷</span>
+      <span class="f-spin-rev">🌻</span>
+    </div>
+
+    <!-- Right flower column -->
+    <div class="garland-right" aria-hidden="true">
+      <span class="f-spin-rev">🌻</span>
+      <span class="f-sway">🌷</span>
+      <span class="f-pulse">🌹</span>
+      <span class="f-bounce">🦋</span>
+      <span class="f-spin">🌼</span>
+    </div>
+
+    <!-- Centerpiece -->
+    <div class="centerpiece-wrap">
+      <div class="frame-outer">
+        <div class="frame-inner">
+          <!-- Corner blooms -->
+          <span class="corner-bloom cb-tl f-spin" aria-hidden="true">🌻</span>
+          <span class="corner-bloom cb-tr f-bounce" aria-hidden="true">🌺</span>
+          <span class="corner-bloom cb-bl f-sway" aria-hidden="true">🌷</span>
+          <span class="corner-bloom cb-br f-spin-rev" aria-hidden="true">🌼</span>
+
+          <!-- Sweeping calligraphic flourish curve -->
+          <svg class="flourish-svg" viewBox="0 0 800 320" fill="none" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="flourishGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ffe066" stop-opacity="0.2" />
+                <stop offset="50%" stop-color="#ff66b3" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#ffe066" stop-opacity="0.2" />
+              </linearGradient>
+            </defs>
+            <path class="flourish-path" d="M 35 235 C 150 305, 310 35, 485 65 C 660 95, 765 255, 710 155 C 660 65, 515 265, 340 250" stroke="url(#flourishGrad)" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+
+          <!-- Top bouquet ornament -->
+          <div class="ornament-row ornament-top" aria-hidden="true">
+            <span class="f-bounce">🦋</span>
+            <span class="f-pulse">💖</span>
+            <span class="f-bounce" style="font-size: 1.3em;">💐</span>
+            <span class="f-pulse">💖</span>
+            <span class="f-bounce">🦋</span>
+          </div>
+
+          <!-- Pure requested phrase ONLY -->
+          <h1 class="headline">
+            <span class="lead">여러분,</span> <span class="main-wish">행복하세요</span>
+          </h1>
+
+          <!-- Bottom flower & sparkle ornament -->
+          <div class="ornament-row ornament-bottom" aria-hidden="true">
+            <span class="f-spin">🌸</span>
+            <span class="f-pulse">✨</span>
+            <span class="f-sway">🌹</span>
+            <span class="f-spin" style="font-size: 1.25em;">☀️</span>
+            <span class="f-sway">🌹</span>
+            <span class="f-pulse">✨</span>
+            <span class="f-spin-rev">🌸</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lush bottom flower garland -->
+    <div class="garland-bottom" aria-hidden="true">
+      <span class="f-pulse">💐</span>
+      <span class="f-sway">🌹</span>
+      <span class="f-spin">🌼</span>
+      <span class="f-bounce">🌸</span>
+      <span class="f-bounce">🦋</span>
+      <span class="f-spin-rev">🌻</span>
+      <span class="f-pulse">🌺</span>
+      <span class="f-sway">🌷</span>
+      <span class="f-spin">🌼</span>
+      <span class="f-pulse">💐</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const petalColors = ['#ff4da6', '#ff85c0', '#ffe066', '#ff6b6b', '#e066ff', '#ffb3d9', '#ffd700'];
+      const sparkleColors = ['#ffe066', '#ffffff', '#ff66b3', '#5ce1e6', '#a3ff66'];
+
+      // Falling & swirling flower petals
+      const petals = [];
+      const PETAL_COUNT = 55;
+
+      function createPetal(yOverride) {
+        return {
+          x: Math.random() * width,
+          y: yOverride !== undefined ? yOverride : Math.random() * height,
+          size: 6 + Math.random() * 10,
+          speedY: 0.8 + Math.random() * 1.8,
+          speedX: (Math.random() - 0.5) * 1.1,
+          swayAmp: 0.4 + Math.random() * 1.2,
+          swayPhase: Math.random() * Math.PI * 2,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.05,
+          color: petalColors[Math.floor(Math.random() * petalColors.length)],
+          alpha: 0.65 + Math.random() * 0.35
+        };
+      }
+
+      for (let i = 0; i < PETAL_COUNT; i++) {
+        petals.push(createPetal());
+      }
+
+      // Twinkling background stars
+      const stars = [];
+      const STAR_COUNT = 80;
+      for (let i = 0; i < STAR_COUNT; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1 + Math.random() * 2.5,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.03 + Math.random() * 0.05,
+          color: sparkleColors[Math.floor(Math.random() * sparkleColors.length)]
+        });
+      }
+
+      // Burst particles (fireworks + pointer interaction)
+      const bursts = [];
+
+      function spawnBurst(x, y, count) {
+        const baseHueColor = petalColors[Math.floor(Math.random() * petalColors.length)];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.5 + Math.random() * 5.2;
+          bursts.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.014 + Math.random() * 0.02,
+            size: 2 + Math.random() * 4.5,
+            color: Math.random() > 0.35 ? sparkleColors[Math.floor(Math.random() * sparkleColors.length)] : baseHueColor,
+            isPetal: Math.random() > 0.65,
+            rot: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      // Periodic celebratory firework bursts
+      setInterval(() => {
+        const bx = width * (0.12 + Math.random() * 0.76);
+        const by = height * (0.12 + Math.random() * 0.76);
+        spawnBurst(bx, by, 28);
+      }, 1500);
+
+      // Interactive mouse/touch sparkle & petal bursts
+      let lastMove = 0;
+      window.addEventListener('pointermove', (e) => {
+        const now = performance.now();
+        if (now - lastMove > 45) {
+          spawnBurst(e.clientX, e.clientY, 5);
+          lastMove = now;
+        }
+      });
+
+      window.addEventListener('pointerdown', (e) => {
+        spawnBurst(e.clientX, e.clientY, 36);
+      });
+
+      function drawPetal(p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(0, -p.size);
+        ctx.bezierCurveTo(p.size * 0.9, -p.size * 0.4, p.size * 0.9, p.size * 0.6, 0, p.size);
+        ctx.bezierCurveTo(-p.size * 0.9, p.size * 0.6, -p.size * 0.9, -p.size * 0.4, 0, -p.size);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawStar(s) {
+        s.phase += s.speed;
+        const alpha = 0.25 + 0.75 * Math.abs(Math.sin(s.phase));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
+        ctx.shadowColor = s.color;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Stars
+        for (let i = 0; i < stars.length; i++) {
+          drawStar(stars[i]);
+        }
+
+        // Falling petals
+        for (let i = 0; i < petals.length; i++) {
+          const p = petals[i];
+          p.swayPhase += 0.03;
+          p.x += p.speedX + Math.sin(p.swayPhase) * p.swayAmp;
+          p.y += p.speedY;
+          p.rot += p.rotSpeed;
+
+          if (p.y > height + 20) {
+            petals[i] = createPetal(-20);
+          }
+          if (p.x > width + 20) p.x = -20;
+          if (p.x < -20) p.x = width + 20;
+
+          drawPetal(p);
+        }
+
+        // Burst particles
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vy += 0.04;
+          b.vx *= 0.985;
+          b.life -= b.decay;
+          b.rot += 0.08;
+
+          if (b.life <= 0) {
+            bursts.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = b.life;
+          ctx.fillStyle = b.color;
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 12;
+          if (b.isPetal) {
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.rot);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, b.size * 1.4, b.size * 0.75, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      tick();
+    })();
+  </script>
+</body>
+</html>
